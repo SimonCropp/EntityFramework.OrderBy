@@ -25,13 +25,15 @@ sealed class RowLimitOrderingApplicator(IModel model) :
             return visited;
         }
 
-        return WithSource(visited, ApplyOrdering(visited.Arguments[0]));
+        return WithSource(visited, ApplyOrdering(visited.Arguments[0], isLimited: true));
     }
 
     /// <summary>
     /// Applies the default ordering to a query, beneath the operators it has to precede.
     /// </summary>
-    public Expression ApplyOrdering(Expression query)
+    /// <param name="query">The query to order.</param>
+    /// <param name="isLimited">Whether it is the source of a limit.</param>
+    public Expression ApplyOrdering(Expression query, bool isLimited = false)
     {
         if (query is MethodCallExpression call)
         {
@@ -45,7 +47,7 @@ sealed class RowLimitOrderingApplicator(IModel model) :
             // Push past everything the ordering has to precede, then rebuild the chain around it
             if (ShouldOrderBefore(call))
             {
-                return WithSource(call, ApplyOrdering(call.Arguments[0]));
+                return WithSource(call, ApplyOrdering(call.Arguments[0], isLimited));
             }
         }
 
@@ -70,10 +72,11 @@ sealed class RowLimitOrderingApplicator(IModel model) :
         }
 
         // The rows a projection was filtered to are in the order of those it was made from
-        if (query is MethodCallExpression where &&
+        if (isLimited &&
+            query is MethodCallExpression where &&
             IsFilteredProjection(where))
         {
-            return WithSource(where, ApplyOrdering(where.Arguments[0]));
+            return WithSource(where, ApplyOrdering(where.Arguments[0], isLimited));
         }
 
         return query;

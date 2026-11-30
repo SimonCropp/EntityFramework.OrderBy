@@ -8,16 +8,28 @@
   },
   sql: {
     Text:
-select   top (LEAST(LEAST(@p, @p1), 2)) e.Id,
-                                        e.DepartmentId,
-                                        e.HireDate,
-                                        e.Name,
-                                        e.Salary
-from     Employees as e
-order by e.HireDate desc,
+select   top (2) e1.Id,
+                 e1.DepartmentId,
+                 e1.HireDate,
+                 e1.Name,
+                 e1.Salary
+from     (select   top (@p1) e0.Id,
+                             e0.DepartmentId,
+                             e0.HireDate,
+                             e0.Name,
+                             e0.Salary
+          from     (select   top (@p) e.Id,
+                                      e.DepartmentId,
+                                      e.HireDate,
+                                      e.Name,
+                                      e.Salary
+                    from     Employees as e
+                    order by e.HireDate desc) as e0
+          order by e0.HireDate desc) as e1
+order by e1.HireDate desc,
     Parameters: {
-      @p: 3,
-      @p1: 1
+      @p1: 1,
+      @p: 3
     },
     HasTransaction: false
   }

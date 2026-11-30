@@ -1,5 +1,6 @@
 // The shape of each query is what is being tested
 // ReSharper disable ReplaceWithSingleCallToFirst
+// ReSharper disable EntityFramework.UnsupportedServerSideFunctionCall
 
 using Names = System.Linq.IQueryable<string>;
 
@@ -198,6 +199,22 @@ public class NestedRowLimitingTests
         await context.Entry(employee).GetDatabaseValuesAsync();
         context.Entry(employee).GetDatabaseValues();
         await context.Entry(employee).ReloadAsync();
+
+        await Verify(Recording.Stop());
+    }
+
+    // Only a limit is ordered beneath a filter of a projection
+    [Test]
+    public async Task SelectThenWhere_DoesNotApplyOrdering()
+    {
+        await using var database = await ModuleInitializer.SqlInstance.Build();
+        await using var context = database.NewDbContext();
+
+        Recording.Start();
+        await context.Employees
+            .Select(_ => new {_.Name})
+            .Where(_ => _.Name != "Bob")
+            .ToListAsync();
 
         await Verify(Recording.Stop());
     }

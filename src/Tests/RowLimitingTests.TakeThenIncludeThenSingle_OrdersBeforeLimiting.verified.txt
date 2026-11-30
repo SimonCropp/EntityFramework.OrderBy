@@ -8,27 +8,33 @@
   },
   sql: {
     Text:
-select   e1.Id,
-         e1.DepartmentId,
-         e1.HireDate,
-         e1.Name,
-         e1.Salary,
+select   e2.Id,
+         e2.DepartmentId,
+         e2.HireDate,
+         e2.Name,
+         e2.Salary,
          e0.Id,
          e0.EmployeeId,
          e0.Priority,
          e0.Title
-from     (select   top (LEAST(@p, 2)) e.Id,
+from     (select   top (2) e1.Id,
+                           e1.DepartmentId,
+                           e1.HireDate,
+                           e1.Name,
+                           e1.Salary
+          from     (select   top (@p) e.Id,
                                       e.DepartmentId,
                                       e.HireDate,
                                       e.Name,
                                       e.Salary
-          from     Employees as e
-          order by e.HireDate desc) as e1
+                    from     Employees as e
+                    order by e.HireDate desc) as e1
+          order by e1.HireDate desc) as e2
          left outer join
          EmployeeTasks as e0
-         on e1.Id = e0.EmployeeId
-order by e1.HireDate desc,
-         e1.Id,
+         on e2.Id = e0.EmployeeId
+order by e2.HireDate desc,
+         e2.Id,
          e0.Priority,
     Parameters: {
       @p: 1

@@ -8,14 +8,20 @@
   },
   sql: {
     Text:
-select   top (LEAST(@p, 2)) e.Id,
+select   top (2) e0.Id,
+                 e0.DepartmentId,
+                 e0.HireDate,
+                 e0.Name,
+                 e0.Salary
+from     (select   top (@p) e.Id,
                             e.DepartmentId,
                             e.HireDate,
                             e.Name,
                             e.Salary
-from     Employees as e
-where    e.Salary > 70000
-order by e.HireDate desc,
+          from     Employees as e
+          where    e.Salary > 70000
+          order by e.HireDate desc) as e0
+order by e0.HireDate desc,
     Parameters: {
       @p: 1
     },

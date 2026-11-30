@@ -12,6 +12,11 @@ public class TestDbContext(DbContextOptions<TestDbContext> options) :
     public DbSet<DerivedEntityA> DerivedEntitiesA => Set<DerivedEntityA>();
     public DbSet<DerivedEntityB> DerivedEntitiesB => Set<DerivedEntityB>();
 
+    // The LocalDB on CI is SQL Server 2019, which does not have the LEAST that EF Core otherwise uses
+    // for a limit of a limit
+    protected override void OnConfiguring(DbContextOptionsBuilder builder) =>
+        builder.UseSqlServer(_ => _.UseCompatibilityLevel(150));
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         base.OnModelCreating(model);
