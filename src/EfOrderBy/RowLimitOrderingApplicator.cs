@@ -415,6 +415,7 @@ sealed class RowLimitOrderingApplicator(IModel model) :
         {
             case BinaryExpression { NodeType: ExpressionType.AndAlso } and:
                 CollectKeyEqualities(and.Left, parameter, key, matched);
+                // ReSharper disable once TailRecursiveCall
                 CollectKeyEqualities(and.Right, parameter, key, matched);
                 return;
             case BinaryExpression { NodeType: ExpressionType.Equal } equal:
