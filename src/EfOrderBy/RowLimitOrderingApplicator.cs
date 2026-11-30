@@ -322,14 +322,7 @@ sealed class RowLimitOrderingApplicator(IModel model) :
                 return true;
             }
 
-            if (IsLinq(call) &&
-                call.Method.Name is
-                    "Distinct" or
-                    "GroupBy" or
-                    "Concat" or
-                    "Union" or
-                    "Intersect" or
-                    "Except")
+            if (QueryAnalyzer.DropsOrdering(call.Method))
             {
                 return false;
             }

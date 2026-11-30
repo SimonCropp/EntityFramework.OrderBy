@@ -15,6 +15,10 @@ static class QueryAnalyzer
         var hasInclude = false;
         var hasSelect = false;
 
+        // Whether an operator that EF Core does not keep ordering beneath has been passed. An
+        // ordering beneath one does not order the query.
+        var isOrderingDropped = false;
+
         while (expression is MethodCallExpression call)
         {
             var method = call.Method;
@@ -33,7 +37,14 @@ static class QueryAnalyzer
             }
             else if (IsOrdering(method))
             {
-                hasOrdering = true;
+                if (!isOrderingDropped)
+                {
+                    hasOrdering = true;
+                }
+            }
+            else if (DropsOrdering(method))
+            {
+                isOrderingDropped = true;
             }
 
             // Only static operators compose a chain, and the source is always their first argument
@@ -62,6 +73,21 @@ static class QueryAnalyzer
             "OrderByDescending" or
             "ThenBy" or
             "ThenByDescending";
+
+    /// <summary>
+    /// The operators EF Core does not keep an ordering beneath, so that what comes after one is
+    /// not ordered by an ordering that came before it.
+    /// </summary>
+    public static bool DropsOrdering(MethodInfo method) =>
+        (method.DeclaringType == typeof(Queryable) ||
+         method.DeclaringType == typeof(Enumerable)) &&
+        method.Name is
+            "Distinct" or
+            "GroupBy" or
+            "Concat" or
+            "Union" or
+            "Intersect" or
+            "Except";
 
     public static bool HasOrdering(Expression expression) =>
         Analyze(expression).HasOrdering;

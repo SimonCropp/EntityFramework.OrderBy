@@ -324,6 +324,60 @@ public class NestedRowLimitingTests
         await Assert.That(results).IsEquivalentTo(["Bob", "Diana"], CollectionOrdering.Matching);
     }
 
+    // With no limit either, an ordering EF does not keep does not order the query, so the default
+    // ordering is applied in its place
+    [Test]
+    public async Task OrderByThenDistinct_AppliesDefaultOrder()
+    {
+        await using var database = await ModuleInitializer.SqlInstance.Build();
+
+        // EF Core warns of this ordering, since it does not keep it, and the tests throw for a warning
+        var builder = new DbContextOptionsBuilder<TestDbContext>();
+        builder.UseSqlServer(database.ConnectionString);
+        builder.UseDefaultOrderBy();
+        builder.ConfigureWarnings(_ => _.Ignore(CoreEventId.DistinctAfterOrderByWithoutRowLimitingOperatorWarning));
+        await using var context = new TestDbContext(builder.Options);
+
+        var results = await context.Employees
+            .OrderBy(_ => _.Name)
+            .Distinct()
+            .Select(_ => _.Name)
+            .ToListAsync();
+
+        await Assert.That(results).IsEquivalentTo(["Frank", "Bob", "Diana", "Alice", "Eve", "Charlie"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task OrderByThenUnion_AppliesDefaultOrder()
+    {
+        await using var database = await ModuleInitializer.SqlInstance.Build();
+        await using var context = database.NewDbContext();
+
+        var results = await context.Employees
+            .OrderBy(_ => _.Name)
+            .Union(context.Employees)
+            .Select(_ => _.Name)
+            .ToListAsync();
+
+        await Assert.That(results).IsEquivalentTo(["Frank", "Bob", "Diana", "Alice", "Eve", "Charlie"], CollectionOrdering.Matching);
+    }
+
+    // An ordering after the Distinct is kept
+    [Test]
+    public async Task DistinctThenOrderBy_IsNotReplaced()
+    {
+        await using var database = await ModuleInitializer.SqlInstance.Build();
+        await using var context = database.NewDbContext();
+
+        var results = await context.Employees
+            .Distinct()
+            .OrderBy(_ => _.Name)
+            .Select(_ => _.Name)
+            .ToListAsync();
+
+        await Assert.That(results).IsEquivalentTo(["Alice", "Bob", "Charlie", "Diana", "Eve", "Frank"], CollectionOrdering.Matching);
+    }
+
     [Test]
     public async Task ExecuteUpdateWithLimitInPredicate_OrdersBeforeLimiting()
     {

@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.Query;
+// ReSharper disable ReplaceWithSingleCallToFirst
 
 // What the applicator does to an expression, for the cases a query cannot show. None of these needs
 // a database.

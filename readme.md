@@ -153,6 +153,10 @@ ordered by its first source.
 
 `Reverse` reverses the default ordering when there is no explicit one for it to reverse.
 
+EF Core does not keep an ordering that is beneath a `Distinct`, a `GroupBy` or a set operation such as
+`Union`. Such an ordering does not count as an explicit one, so in `OrderBy(...).Distinct()` the
+default ordering is applied after the `Distinct`.
+
 
 ## Include() Support
 
