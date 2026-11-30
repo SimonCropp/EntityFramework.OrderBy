@@ -1,3 +1,6 @@
+// The shape of each query is what is being tested
+// ReSharper disable ReplaceWithSingleCallToFirst
+
 using Names = System.Linq.IQueryable<string>;
 
 // A row limit has to be ordered wherever it is in a query, since which rows it chooses depends on it
