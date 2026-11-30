@@ -1,0 +1,23 @@
+﻿{
+  target: {
+    Id: 3,
+    DepartmentId: 1,
+    Name: Charlie,
+    HireDate: 2023-06-10,
+    Salary: 95000
+  },
+  sql: {
+    Text:
+select   top (LEAST(@p, 2)) e.Id,
+                            e.DepartmentId,
+                            e.HireDate,
+                            e.Name,
+                            e.Salary
+from     Employees as e
+order by e.HireDate,
+    Parameters: {
+      @p: 1
+    },
+    HasTransaction: false
+  }
+}

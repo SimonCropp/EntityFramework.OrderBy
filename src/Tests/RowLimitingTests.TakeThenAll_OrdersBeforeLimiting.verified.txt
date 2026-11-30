@@ -1,0 +1,15 @@
+﻿{
+  target: True,
+  sql: {
+    Text:
+select case when not exists (select 1
+                             from   (select   top (@p) e.Salary
+                                     from     Employees as e
+                                     order by e.HireDate desc) as e0
+                             where  e0.Salary >= 90000) then cast (1 as bit) else cast (0 as bit) end,
+    Parameters: {
+      @p: 3
+    },
+    HasTransaction: false
+  }
+}

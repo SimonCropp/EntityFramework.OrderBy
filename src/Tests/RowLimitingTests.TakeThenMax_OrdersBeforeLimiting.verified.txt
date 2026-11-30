@@ -1,0 +1,14 @@
+﻿{
+  target: 85000,
+  sql: {
+    Text:
+select MAX(e0.Salary)
+from   (select   top (@p) e.Salary
+        from     Employees as e
+        order by e.HireDate desc) as e0,
+    Parameters: {
+      @p: 3
+    },
+    HasTransaction: false
+  }
+}

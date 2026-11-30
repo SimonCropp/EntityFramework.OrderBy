@@ -1,0 +1,21 @@
+﻿[
+  {
+    sql: {
+      Text:
+set nocount off;
+
+update e0
+set    e0.Salary = @p
+from   Employees as e0
+       inner join
+       (select   top (@p) e.Id
+        from     Employees as e
+        order by e.HireDate desc) as e1
+       on e0.Id = e1.Id,
+      Parameters: {
+        @p: 1
+      },
+      HasTransaction: false
+    }
+  }
+]

@@ -1,0 +1,21 @@
+﻿{
+  target: [
+    Monitor,
+    Deploy
+  ],
+  sql: {
+    Text:
+select   e0.Title
+from     (select   top (@p) e.Id
+          from     Employees as e
+          order by e.HireDate desc) as e1
+         inner join
+         EmployeeTasks as e0
+         on e1.Id = e0.EmployeeId
+order by e0.Priority,
+    Parameters: {
+      @p: 2
+    },
+    HasTransaction: false
+  }
+}

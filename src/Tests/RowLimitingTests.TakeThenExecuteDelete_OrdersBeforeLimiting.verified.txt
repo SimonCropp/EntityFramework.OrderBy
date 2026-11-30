@@ -1,0 +1,18 @@
+﻿[
+  {
+    sql: {
+      Text:
+set nocount off;
+
+delete e
+from   EmployeeTasks as e
+where  e.Id in (select   top (@p) e0.Id
+                from     EmployeeTasks as e0
+                order by e0.Priority),
+      Parameters: {
+        @p: 2
+      },
+      HasTransaction: false
+    }
+  }
+]

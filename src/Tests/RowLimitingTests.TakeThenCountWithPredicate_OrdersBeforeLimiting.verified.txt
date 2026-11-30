@@ -1,0 +1,15 @@
+﻿{
+  target: 1,
+  sql: {
+    Text:
+select COUNT(*)
+from   (select   top (@p) e.Salary
+        from     Employees as e
+        order by e.HireDate desc) as e0
+where  e0.Salary > 80000,
+    Parameters: {
+      @p: 3
+    },
+    HasTransaction: false
+  }
+}

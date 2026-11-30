@@ -113,7 +113,10 @@ Without this, a page would be an arbitrary set of rows that happens to be sorted
 could both skip and repeat rows.
 
 Aggregates such as `Count` and `Any`, and `Single`, are left alone, since ordering them is
-pointless work.
+pointless work. One that comes after a `Skip` or `Take`, such as `Take(1).Single()` or
+`Take(10).Sum(...)`, has the ordering applied before the `Skip` or `Take`, since it depends on
+which rows they choose. The same goes for any other operator that comes after one, including
+`ExecuteDelete` and `ExecuteUpdate`.
 
 
 ## Include() Support
