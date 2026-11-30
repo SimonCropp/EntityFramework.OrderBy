@@ -198,7 +198,7 @@ public class JsonColumnTests
     [Test]
     public async Task JsonPath_SkipsIndexCreation()
     {
-        using var context = NewModelOnlyContext();
+        await using var context = NewModelOnlyContext();
 
         // A JSON property is not a column of the entity's table, so there is nothing to index
         var product = context.Model.FindEntityType(typeof(JsonProduct))!;
@@ -220,7 +220,7 @@ public class JsonColumnTests
             .UseSqlServer("Server=.;Database=Test;");
         builder.UseDefaultOrderBy(requireOrderingForAllEntities: true);
 
-        using var context = new JsonRequiredContext(builder.Options);
+        await using var context = new JsonRequiredContext(builder.Options);
 
         // The owned types behind a JSON column are not separately queryable,
         // so ordering must not be demanded for them
@@ -230,7 +230,7 @@ public class JsonColumnTests
     [Test]
     public async Task RedundantJsonOrderBy_Throws()
     {
-        using var context = new JsonRedundantContext(redundantOptions);
+        await using var context = new JsonRedundantContext(redundantOptions);
 
         var exception = Assert.ThrowsExactly<Exception>(
             () => context.Entities
@@ -244,7 +244,7 @@ public class JsonColumnTests
     [Test]
     public async Task DifferentJsonOrderBy_DoesNotThrow()
     {
-        using var context = new JsonRedundantContext(redundantOptions);
+        await using var context = new JsonRedundantContext(redundantOptions);
 
         // A different property of the same JSON column is not the configured ordering
         await Assert.That(

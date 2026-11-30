@@ -40,7 +40,7 @@ public class ThrowOnRedundantOrderBySettingTests
     [Test]
     public async Task FalseOnTheContext_OverridesTheSetting()
     {
-        using var context = new OptedOutContext(optedOut);
+        await using var context = new OptedOutContext(optedOut);
 
         await Assert.That(
             () => context.Entities
@@ -75,7 +75,7 @@ public class ThrowOnRedundantOrderBySettingTests
     [Test]
     public async Task FalseOnTheContext_OverridesTheSettingForIncludes()
     {
-        using var context = new OptedOutContext(optedOut);
+        await using var context = new OptedOutContext(optedOut);
 
         await Assert.That(
             () => context.Entities
@@ -86,7 +86,7 @@ public class ThrowOnRedundantOrderBySettingTests
     [Test]
     public async Task NonRedundantOrdering_DoesNotThrow()
     {
-        using var context = new UnsetContext(unset);
+        await using var context = new UnsetContext(unset);
 
         await Assert.That(
             () => context.Entities

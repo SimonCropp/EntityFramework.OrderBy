@@ -81,7 +81,7 @@ public class MigrationTests
     [Test]
     public async Task DesignTimeModelHasNoConfigurationAnnotations()
     {
-        using var context = new TestDbContext(CreateOptions());
+        await using var context = new TestDbContext(CreateOptions());
         _ = context.Model;
 
         var designTimeModel = context.GetService<IDesignTimeModel>().Model;
@@ -108,7 +108,7 @@ public class MigrationTests
             .UseDefaultOrderBy()
             .Options;
 
-        using (var context = new ContextWithNameOrdering(options1))
+        await using (var context = new ContextWithNameOrdering(options1))
         {
             _ = context.Model;
         }

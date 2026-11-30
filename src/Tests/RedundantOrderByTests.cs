@@ -15,7 +15,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task ExactMatch_Throws()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         var exception = Assert.ThrowsExactly<Exception>(
             () => context.Entities
@@ -80,7 +80,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task PartialMatch_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -91,7 +91,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task ExtraClause_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -104,7 +104,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task DifferentDirection_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -116,7 +116,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task DifferentProperty_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -127,7 +127,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task ReorderedClauses_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -139,7 +139,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task NoExplicitOrdering_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -149,7 +149,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task EntityWithoutConfiguration_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Unordered
@@ -187,7 +187,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task Include_DifferentOrdering_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -198,7 +198,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task Include_WithoutOrdering_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -209,7 +209,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task Projection_ExactMatch_Throws()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         var exception = Assert.ThrowsExactly<Exception>(
             () => context.Entities
@@ -247,7 +247,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task Projection_DifferentOrdering_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -263,7 +263,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task Projection_WithoutOrdering_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -277,7 +277,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task Projection_ExactMatch_DetectionDisabled_DoesNotThrow()
     {
-        using var context = new RedundantDisabledContext(disabled);
+        await using var context = new RedundantDisabledContext(disabled);
 
         await Assert.That(
             () => context.Entities
@@ -293,7 +293,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task ExactMatchInsideConcat_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         // The default ordering is not applied to a combined sequence, so ordering one
         // side of it is not redundant
@@ -309,7 +309,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task ExactMatchInsideJoin_DoesNotThrow()
     {
-        using var context = new RedundantEnabledContext(enabled);
+        await using var context = new RedundantEnabledContext(enabled);
 
         await Assert.That(
             () => context.Entities
@@ -326,7 +326,7 @@ public class RedundantOrderByTests
     [Test]
     public async Task Disabled_DoesNotThrow()
     {
-        using var context = new RedundantDisabledContext(disabled);
+        await using var context = new RedundantDisabledContext(disabled);
 
         await Assert.That(
             () => context.Entities

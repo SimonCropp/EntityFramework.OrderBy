@@ -9,7 +9,7 @@ public class InheritedOrderingTests
     [Test]
     public async Task NonPublicProperty_InheritsOrderingToDerivedType()
     {
-        using var context = new InternalOrderContext(options);
+        await using var context = new InternalOrderContext(options);
 
         var sql = context.Derived.ToQueryString();
 
