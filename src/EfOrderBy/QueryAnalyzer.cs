@@ -31,13 +31,7 @@ static class QueryAnalyzer
             {
                 hasSelect = true;
             }
-            else if ((declaringType == typeof(Queryable) ||
-                      declaringType == typeof(Enumerable)) &&
-                     name is
-                         "OrderBy" or
-                         "OrderByDescending" or
-                         "ThenBy" or
-                         "ThenByDescending")
+            else if (IsOrdering(method))
             {
                 hasOrdering = true;
             }
@@ -54,6 +48,20 @@ static class QueryAnalyzer
 
         return (hasOrdering, hasInclude, hasSelect);
     }
+
+    /// <summary>
+    /// The operators that explicitly order a query. Order and OrderDescending order an entity by its key.
+    /// </summary>
+    public static bool IsOrdering(MethodInfo method) =>
+        (method.DeclaringType == typeof(Queryable) ||
+         method.DeclaringType == typeof(Enumerable)) &&
+        method.Name is
+            "Order" or
+            "OrderDescending" or
+            "OrderBy" or
+            "OrderByDescending" or
+            "ThenBy" or
+            "ThenByDescending";
 
     public static bool HasOrdering(Expression expression) =>
         Analyze(expression).HasOrdering;

@@ -133,6 +133,26 @@ public class SnippetExamples
         #endregion
     }
 
+    static async Task NestedPagingAndSingleResults()
+    {
+        AppDbContext context = null!;
+
+        #region NestedPagingAndSingleResults
+
+        // Departments where the earliest hire is Alice
+        var departments = await context.Departments
+            .Where(_ => _.Employees.First().Name == "Alice")
+            .ToListAsync();
+
+        // The earliest hire of each department
+        var earliest = await context.Employees
+            .GroupBy(_ => _.DepartmentId)
+            .Select(_ => _.First().Name)
+            .ToListAsync();
+
+        #endregion
+    }
+
     static async Task IncludeSupport()
     {
         AppDbContext context = null!;

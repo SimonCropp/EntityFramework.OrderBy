@@ -1,0 +1,17 @@
+﻿{
+  target: [
+    Frank,
+    Eve,
+    Diana,
+    Charlie,
+    Bob,
+    Alice
+  ],
+  sql: {
+    Text:
+select   e.Name
+from     Employees as e
+order by e.Id desc,
+    HasTransaction: false
+  }
+}

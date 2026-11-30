@@ -116,7 +116,32 @@ Aggregates such as `Count` and `Any`, and `Single`, are left alone, since orderi
 pointless work. One that comes after a `Skip` or `Take`, such as `Take(1).Single()` or
 `Take(10).Sum(...)`, has the ordering applied before the `Skip` or `Take`, since it depends on
 which rows they choose. The same goes for any other operator that comes after one, including
-`ExecuteDelete` and `ExecuteUpdate`.
+`ExecuteDelete`, `ExecuteUpdate`, and an explicit `OrderBy`. In `Take(10).OrderBy(...)` the default
+ordering chooses the ten rows, and the explicit ordering sorts them.
+
+This applies wherever the operator is in the query: in a predicate or any other lambda, in a filtered
+`Include`, in the second query of a `Union` or `Join`, and on the rows of a group:
+
+<!-- snippet: NestedPagingAndSingleResults -->
+<a id='snippet-NestedPagingAndSingleResults'></a>
+```cs
+// Departments where the earliest hire is Alice
+var departments = await context.Departments
+    .Where(_ => _.Employees.First().Name == "Alice")
+    .ToListAsync();
+
+// The earliest hire of each department
+var earliest = await context.Employees
+    .GroupBy(_ => _.DepartmentId)
+    .Select(_ => _.First().Name)
+    .ToListAsync();
+```
+<sup><a href='/src/Tests/Snippets.cs#L140-L153' title='Snippet source file'>snippet source</a> | <a href='#snippet-NestedPagingAndSingleResults' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+An operator that is already explicitly ordered is left as it is. That includes one ordered with
+`Order` or `OrderDescending`, which order an entity by its key. A collection in a JSON document, and
+a list captured by a lambda, are left in the order they are in.
 
 
 ## Include() Support
@@ -132,7 +157,7 @@ var departments = await context.Departments
     .Include(_ => _.Employees)
     .ToListAsync();
 ```
-<sup><a href='/src/Tests/Snippets.cs#L140-L148' title='Snippet source file'>snippet source</a> | <a href='#snippet-IncludeSupport' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Tests/Snippets.cs#L160-L168' title='Snippet source file'>snippet source</a> | <a href='#snippet-IncludeSupport' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -156,7 +181,7 @@ var departments = await context.Departments
     })
     .ToListAsync();
 ```
-<sup><a href='/src/Tests/Snippets.cs#L155-L170' title='Snippet source file'>snippet source</a> | <a href='#snippet-ProjectionSupport' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Tests/Snippets.cs#L175-L190' title='Snippet source file'>snippet source</a> | <a href='#snippet-ProjectionSupport' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 The ordering goes after any `Where` filters and before the operators that project the entity away or choose which rows come back: `Select`, `Skip`, `Take`, `First`, `FirstOrDefault`, `Last`, `LastOrDefault`, `ElementAt`, `ElementAtOrDefault`, `ToList`, `ToArray` and `AsEnumerable`. A navigation bound into the result as it is, such as `new { _.Name, _.Employees }`, is ordered too.
@@ -214,7 +239,7 @@ public class InheritanceDbContext : DbContext
     public DbSet<DerivedEntityB> DerivedEntitiesB => Set<DerivedEntityB>();
 }
 ```
-<sup><a href='/src/Tests/Snippets.cs#L250-L295' title='Snippet source file'>snippet source</a> | <a href='#snippet-InheritanceOrdering' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Tests/Snippets.cs#L270-L315' title='Snippet source file'>snippet source</a> | <a href='#snippet-InheritanceOrdering' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 Behavior:
@@ -237,7 +262,7 @@ builder.Entity<Product>()
     .ThenBy(_ => _.Name)
     .ThenByDescending(_ => _.Price);
 ```
-<sup><a href='/src/Tests/Snippets.cs#L175-L182' title='Snippet source file'>snippet source</a> | <a href='#snippet-MultiColumnOrdering' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Tests/Snippets.cs#L195-L202' title='Snippet source file'>snippet source</a> | <a href='#snippet-MultiColumnOrdering' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -580,7 +605,7 @@ public class AppDbContext : DbContext
     public DbSet<Employee> Employees => Set<Employee>();
 }
 ```
-<sup><a href='/src/Tests/Snippets.cs#L186-L229' title='Snippet source file'>snippet source</a> | <a href='#snippet-CompleteExample' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Tests/Snippets.cs#L206-L249' title='Snippet source file'>snippet source</a> | <a href='#snippet-CompleteExample' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 

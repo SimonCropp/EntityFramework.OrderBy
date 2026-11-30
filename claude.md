@@ -29,7 +29,8 @@ The library uses EF Core's query interceptor pipeline:
 
 2. **Interception** (`Interceptor.cs`): Implements `IQueryExpressionInterceptor`. On `QueryCompilationStarting`:
    - `IncludeOrderingApplicator` visits `Include()` expressions and orders nested collections
-   - `OrderingDetector` checks if explicit ordering exists
+   - `RowLimitOrderingApplicator` orders beneath every `Skip`, `Take`, `First` and so on, wherever it is in the query
+   - `QueryAnalyzer` checks if explicit ordering exists
    - Applies default ordering only when no explicit `OrderBy` exists
 
 3. **Expression Building**: `OrderByClause` pre-builds expression trees and generic method calls for performance. Uses both `Queryable` (for DbSet) and `Enumerable` (for nested collections) methods.
@@ -42,7 +43,8 @@ The library uses EF Core's query interceptor pipeline:
 | `OrderByBuilder.cs` | Fluent API for `ThenBy()`/`ThenByDescending()` chaining |
 | `Interceptor.cs` | Query expression interceptor - main processing logic |
 | `IncludeOrderingApplicator.cs` | ExpressionVisitor for `Include()` ordering |
-| `OrderingDetector.cs` | ExpressionVisitor to detect existing `OrderBy` |
+| `RowLimitOrderingApplicator.cs` | ExpressionVisitor for the operators that choose rows by their position |
+| `QueryAnalyzer.cs` | Detects existing `OrderBy` |
 | `OrderByClause.cs` | Pre-built expression trees for ordering operations |
 | `Configuration.cs` | Stores entity ordering configuration |
 | `RequiredOrder.cs` | Validation for required ordering mode |

@@ -1,0 +1,21 @@
+﻿{
+  target: [
+    Bob,
+    Diana,
+    Frank
+  ],
+  sql: {
+    Text:
+select   (select   top (1) e0.Name
+          from     Employees as e0
+          where    e.DepartmentId = e0.DepartmentId
+          order by e0.HireDate desc)
+from     Employees as e
+group by e.DepartmentId
+order by (select   top (1) e0.Name
+          from     Employees as e0
+          where    e.DepartmentId = e0.DepartmentId
+          order by e0.HireDate desc),
+    HasTransaction: false
+  }
+}

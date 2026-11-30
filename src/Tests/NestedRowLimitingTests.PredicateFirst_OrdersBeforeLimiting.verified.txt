@@ -1,0 +1,16 @@
+﻿{
+  target: [
+    Engineering
+  ],
+  sql: {
+    Text:
+select   d.Name
+from     Departments as d
+where    (select   top (1) e.Name
+          from     Employees as e
+          where    d.Id = e.DepartmentId
+          order by e.HireDate desc) = N'Bob'
+order by d.DisplayOrder,
+    HasTransaction: false
+  }
+}

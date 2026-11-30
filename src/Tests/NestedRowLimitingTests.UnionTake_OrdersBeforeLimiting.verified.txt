@@ -1,0 +1,35 @@
+﻿{
+  target: [
+    Frank,
+    Eve
+  ],
+  sql: {
+    Text:
+select   u.Name
+from     (select e.Id,
+                 e.DepartmentId,
+                 e.HireDate,
+                 e.Name,
+                 e.Salary
+          from   Employees as e
+          where  e.Name = N'Eve'
+          union
+          select e1.Id,
+                 e1.DepartmentId,
+                 e1.HireDate,
+                 e1.Name,
+                 e1.Salary
+          from   (select   top (@p) e0.Id,
+                                    e0.DepartmentId,
+                                    e0.HireDate,
+                                    e0.Name,
+                                    e0.Salary
+                  from     Employees as e0
+                  order by e0.HireDate desc) as e1) as u
+order by u.HireDate desc,
+    Parameters: {
+      @p: 1
+    },
+    HasTransaction: false
+  }
+}

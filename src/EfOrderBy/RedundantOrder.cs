@@ -61,6 +61,12 @@ static class RedundantOrder
                 continue;
             }
 
+            // Order and OrderDescending order by the key, which is not expressed as configuration
+            if (QueryAnalyzer.IsOrdering(method))
+            {
+                return null;
+            }
+
             // The chain ends at the first non ordering call
             if (clauses.Count > 0)
             {

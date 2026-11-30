@@ -270,6 +270,59 @@ public class JsonColumnTests
         builder.UseDefaultOrderBy();
         return new(builder.Options);
     }
+
+    public static IEnumerable<Func<(string Name, Func<IQueryable<JsonShared>, IQueryable<int>> Query, int[] Expected)>> SharedLimits()
+    {
+        // The document is 3, 1, 2
+        yield return () => ("First", _ => _.Where(_ => _.Tags.First().Rank == 3).Select(_ => _.Tags.Count), [3]);
+        yield return () => ("ElementAt", _ => _.Where(_ => _.Tags.ElementAt(1).Rank == 1).Select(_ => _.Tags.Count), [3]);
+        yield return () => ("Skip", _ => _.Where(_ => _.Tags.Skip(2).Any(_ => _.Rank == 2)).Select(_ => _.Tags.Count), [3]);
+        yield return () => ("AsQueryable", _ => _.Where(_ => _.Tags.AsQueryable().First().Rank == 3).Select(_ => _.Tags.Count), [3]);
+        yield return () => ("SelectFirst", _ => _.Select(_ => _.Tags.First().Rank), [3]);
+        yield return () => ("SelectMany", _ => _.SelectMany(_ => _.Tags).Select(_ => _.Rank), [1, 2, 3]);
+        yield return () => ("SelectManyTake", _ => _.SelectMany(_ => _.Tags).Select(_ => _.Rank).Take(2), [1, 2]);
+    }
+
+    // A limit of a collection in a JSON document is by its position in the document
+    [Test]
+    [MethodDataSource(nameof(SharedLimits))]
+    public async Task LimitOfDocument_KeepsDocumentOrder((string Name, Func<IQueryable<JsonShared>, IQueryable<int>> Query, int[] Expected) limit)
+    {
+        var builder = new DbContextOptionsBuilder<JsonSharedTableContext>();
+        builder.UseSqlServer("Server=unused");
+        builder.UseDefaultOrderBy();
+        await using var table = new JsonSharedTableContext(builder.Options);
+        await Assert.That(table.Model.FindEntityType(typeof(JsonSharedTag))).IsNotNull();
+
+        await using var database = await sharedInstance.Build($"LimitOfDocument_{limit.Name}");
+        await using var context = database.NewDbContext();
+
+        var result = await limit.Query(context.Shared).ToListAsync();
+
+        await Assert.That(result).IsEquivalentTo(limit.Expected, CollectionOrdering.Matching);
+    }
+
+    static readonly SqlInstance<JsonSharedDocumentContext> sharedInstance = new(
+        constructInstance: builder =>
+        {
+            builder.UseDefaultOrderBy();
+            return new(builder.Options);
+        },
+        buildTemplate: async context =>
+        {
+            await context.Database.EnsureCreatedAsync();
+            context.Shared.Add(
+                new()
+                {
+                    Tags =
+                    [
+                        new() { Id = 1, Rank = 3 },
+                        new() { Id = 2, Rank = 1 },
+                        new() { Id = 3, Rank = 2 }
+                    ]
+                });
+            await context.SaveChangesAsync();
+        });
 }
 
 public class JsonProduct
@@ -342,6 +395,39 @@ public class JsonRequiredEntity
 public class JsonRequiredMeta
 {
     public int Rank { get; set; }
+}
+
+public class JsonShared
+{
+    public int Id { get; set; }
+    public List<JsonSharedTag> Tags { get; set; } = [];
+}
+
+public class JsonSharedTag
+{
+    public int Id { get; set; }
+    public int Rank { get; set; }
+}
+
+// Ordering is stored by CLR type, so a type that is an entity in one context, and in a JSON document
+// in another, has a default ordering in both
+class JsonSharedTableContext(DbContextOptions<JsonSharedTableContext> options) :
+    DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder model) =>
+        model.Entity<JsonSharedTag>().OrderBy(_ => _.Rank);
+}
+
+class JsonSharedDocumentContext(DbContextOptions<JsonSharedDocumentContext> options) :
+    DbContext(options)
+{
+    public DbSet<JsonShared> Shared => Set<JsonShared>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder builder) =>
+        builder.ConfigureWarnings(_ => _.Ignore(RelationalEventId.OwnedEntityMappedToJsonCollectionWarning));
+
+    protected override void OnModelCreating(ModelBuilder model) =>
+        model.Entity<JsonShared>().OwnsMany(_ => _.Tags, _ => _.ToJson());
 }
 
 class JsonRedundantContext(DbContextOptions<JsonRedundantContext> options) :

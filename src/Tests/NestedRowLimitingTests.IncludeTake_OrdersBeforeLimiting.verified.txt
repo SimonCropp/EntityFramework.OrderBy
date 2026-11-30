@@ -1,0 +1,78 @@
+﻿{
+  target: [
+    {
+      Id: 1,
+      Name: Engineering,
+      DisplayOrder: 1,
+      Employees: [
+        {
+          Id: 2,
+          DepartmentId: 1,
+          Name: Bob,
+          HireDate: 2024-03-20,
+          Salary: 85000
+        }
+      ]
+    },
+    {
+      Id: 2,
+      Name: Sales,
+      DisplayOrder: 2,
+      Employees: [
+        {
+          Id: 4,
+          DepartmentId: 2,
+          Name: Diana,
+          HireDate: 2024-02-05,
+          Salary: 70000
+        }
+      ]
+    },
+    {
+      Id: 3,
+      Name: HR,
+      DisplayOrder: 3,
+      Employees: [
+        {
+          Id: 6,
+          DepartmentId: 3,
+          Name: Frank,
+          HireDate: 2024-04-10,
+          Salary: 65000
+        }
+      ]
+    }
+  ],
+  sql: {
+    Text:
+select   d.Id,
+         d.DisplayOrder,
+         d.Name,
+         e1.Id,
+         e1.DepartmentId,
+         e1.HireDate,
+         e1.Name,
+         e1.Salary
+from     Departments as d
+         left outer join
+         (select e0.Id,
+                 e0.DepartmentId,
+                 e0.HireDate,
+                 e0.Name,
+                 e0.Salary
+          from   (select e.Id,
+                         e.DepartmentId,
+                         e.HireDate,
+                         e.Name,
+                         e.Salary,
+                         ROW_NUMBER() over (partition by e.DepartmentId order by e.HireDate desc) as row
+                  from   Employees as e) as e0
+          where  e0.row <= 1) as e1
+         on d.Id = e1.DepartmentId
+order by d.DisplayOrder,
+         d.Id,
+         e1.DepartmentId,
+         e1.HireDate desc,
+    HasTransaction: false
+  }
+}
