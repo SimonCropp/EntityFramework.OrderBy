@@ -1,0 +1,14 @@
+﻿{
+  target: 3,
+  sql: {
+    Text:
+select COUNT(*)
+from   (select   top (@p) 1 as empty
+        from     Employees as e
+        order by e.HireDate desc) as e0,
+    Parameters: {
+      @p: 3
+    },
+    HasTransaction: false
+  }
+}

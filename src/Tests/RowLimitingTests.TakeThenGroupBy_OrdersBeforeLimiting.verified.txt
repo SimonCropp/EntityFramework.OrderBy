@@ -1,0 +1,19 @@
+﻿{
+  target: [
+    1,
+    2,
+    3
+  ],
+  sql: {
+    Text:
+select   e0.DepartmentId
+from     (select   top (@p) e.DepartmentId
+          from     Employees as e
+          order by e.HireDate desc) as e0
+group by e0.DepartmentId,
+    Parameters: {
+      @p: 3
+    },
+    HasTransaction: false
+  }
+}
