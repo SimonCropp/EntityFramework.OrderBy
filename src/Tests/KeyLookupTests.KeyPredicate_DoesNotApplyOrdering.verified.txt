@@ -1,0 +1,38 @@
+﻿[
+  {
+    sql: {
+      Text:
+select top (1) e.Id,
+               e.DepartmentId,
+               e.HireDate,
+               e.Name,
+               e.Salary
+from   Employees as e
+where  e.Id = 2,
+      HasTransaction: false
+    }
+  },
+  {
+    sql: {
+      Text:
+select top (1) e.Name
+from   Employees as e
+where  e.Id = 2,
+      HasTransaction: false
+    }
+  },
+  {
+    sql: {
+      Text:
+select top (1) e.Id,
+               e.DepartmentId,
+               e.HireDate,
+               e.Name,
+               e.Salary
+from   Employees as e
+where  2 = e.Id
+       and e.Salary > 0,
+      HasTransaction: false
+    }
+  }
+]

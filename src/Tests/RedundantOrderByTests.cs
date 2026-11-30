@@ -323,6 +323,142 @@ public class RedundantOrderByTests
                 .ToQueryString()).ThrowsNothing();
     }
 
+    // A limit is given the default ordering wherever it is in a query, so an explicit ordering of
+    // one that matches it is redundant there as well
+    [Test]
+    public async Task LimitInPredicate_ExactMatch_Throws()
+    {
+        await using var context = new RedundantEnabledContext(enabled);
+
+        var exception = Assert.ThrowsExactly<Exception>(
+            () => context.Entities
+                .Where(_ => _.Children.OrderBy(_ => _.SortOrder).First().Title == "First")
+                .ToQueryString());
+
+        await Assert.That(exception.Message).Contains("RedundantChild");
+        await Assert.That(exception.Message).Contains("OrderBy(SortOrder)");
+    }
+
+    [Test]
+    public void LimitInPredicate_ExactMatchWithFilter_Throws()
+    {
+        using var context = new RedundantEnabledContext(enabled);
+
+        Assert.ThrowsExactly<Exception>(
+            () => context.Entities
+                .Where(_ => _.Children.Where(_ => _.SortOrder > 0).OrderBy(_ => _.SortOrder).First().Title == "First")
+                .ToQueryString());
+
+        Assert.ThrowsExactly<Exception>(
+            () => context.Entities
+                .Where(_ => _.Children.OrderBy(_ => _.SortOrder).Where(_ => _.SortOrder > 0).Select(_ => _.Title).First() == "First")
+                .ToQueryString());
+    }
+
+    [Test]
+    public void LimitOfGroup_ExactMatch_Throws()
+    {
+        using var context = new RedundantEnabledContext(enabled);
+
+        Assert.ThrowsExactly<Exception>(
+            () => context.Children
+                .GroupBy(_ => _.RedundantEntityId)
+                .Select(_ => _.OrderBy(_ => _.SortOrder).First().Title)
+                .ToQueryString());
+    }
+
+    [Test]
+    public void LimitInSecondQuery_ExactMatch_Throws()
+    {
+        using var context = new RedundantEnabledContext(enabled);
+
+        Assert.ThrowsExactly<Exception>(
+            () => context.Entities
+                .Where(_ => _.Priority > 1)
+                .Union(context.Entities.OrderBy(_ => _.Name).ThenByDescending(_ => _.Priority).Take(1))
+                .ToQueryString());
+    }
+
+    [Test]
+    public async Task LimitInPredicate_DifferentOrdering_DoesNotThrow()
+    {
+        await using var context = new RedundantEnabledContext(enabled);
+
+        await Assert.That(
+            () => context.Entities
+                .Where(_ => _.Children.OrderBy(_ => _.Title).First().Title == "First")
+                .ToQueryString()).ThrowsNothing();
+    }
+
+    [Test]
+    public async Task LimitInPredicate_WithoutOrdering_DoesNotThrow()
+    {
+        await using var context = new RedundantEnabledContext(enabled);
+
+        await Assert.That(
+            () => context.Entities
+                .Where(_ => _.Children.First().Title == "First")
+                .ToQueryString()).ThrowsNothing();
+    }
+
+    // The limit is of the parents of the children, so the ordering it would be given by default
+    // is that of a parent
+    [Test]
+    public async Task LimitOfAnotherEntity_ExactMatch_DoesNotThrow()
+    {
+        await using var context = new RedundantEnabledContext(enabled);
+
+        await Assert.That(
+            () => context.Entities
+                .Where(_ => _.Children.OrderBy(_ => _.SortOrder).Select(_ => _.Parent).Where(_ => _.Priority > 1).First().Name == "First")
+                .ToQueryString()).ThrowsNothing();
+    }
+
+    [Test]
+    public async Task LimitInPredicate_ExactMatch_DetectionDisabled_DoesNotThrow()
+    {
+        await using var context = new RedundantDisabledContext(disabled);
+
+        await Assert.That(
+            () => context.Entities
+                .Where(_ => _.Children.OrderBy(_ => _.SortOrder).First().Title == "First")
+                .ToQueryString()).ThrowsNothing();
+    }
+
+    // An OrderBy replaces the ordering beneath it, so it and what follows it are all there is to
+    // compare
+    [Test]
+    public void ExactMatchReplacingAnOrdering_Throws()
+    {
+        using var context = new RedundantEnabledContext(enabled);
+
+        Assert.ThrowsExactly<Exception>(
+            () => context.Entities
+                .OrderBy(_ => _.Id)
+                .OrderBy(_ => _.Name)
+                .ThenByDescending(_ => _.Priority)
+                .ToQueryString());
+
+        Assert.ThrowsExactly<Exception>(
+            () => context.Children
+                .Order()
+                .OrderBy(_ => _.SortOrder)
+                .ToQueryString());
+    }
+
+    [Test]
+    public async Task ExactMatchThatIsReplaced_DoesNotThrow()
+    {
+        await using var context = new RedundantEnabledContext(enabled);
+
+        await Assert.That(
+            () => context.Entities
+                .OrderBy(_ => _.Name)
+                .ThenByDescending(_ => _.Priority)
+                .OrderBy(_ => _.Id)
+                .ToQueryString()).ThrowsNothing();
+    }
+
     [Test]
     public async Task Disabled_DoesNotThrow()
     {

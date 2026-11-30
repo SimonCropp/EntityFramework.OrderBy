@@ -143,6 +143,20 @@ An operator that is already explicitly ordered is left as it is. That includes o
 `Order` or `OrderDescending`, which order an entity by its key. A collection in a JSON document, and
 a list captured by a lambda, are left in the order they are in.
 
+A `First` or `FirstOrDefault` that is filtered to a primary key is not ordered, since it has only the
+one row to choose from. `Find` is one, since EF Core runs it as a `FirstOrDefault` of the key.
+
+Where the rows are not an entity, the ordering is that of the entity they were made from. So a `Take`
+after a `Select` is ordered by what was selected from, with or without a `Where` in between. One
+after a `Join`, `GroupJoin`, `LeftJoin`, `RightJoin` or `SelectMany` that projects both sides is
+ordered by its first source.
+
+`Reverse` reverses the default ordering when there is no explicit one for it to reverse.
+
+EF Core does not keep an ordering that is beneath a `Distinct`, a `GroupBy` or a set operation such as
+`Union`. Such an ordering does not count as an explicit one, so in `OrderBy(...).Distinct()` the
+default ordering is applied after the `Distinct`.
+
 
 ## Include() Support
 
@@ -184,7 +198,7 @@ var departments = await context.Departments
 <sup><a href='/src/Tests/Snippets.cs#L175-L190' title='Snippet source file'>snippet source</a> | <a href='#snippet-ProjectionSupport' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
-The ordering goes after any `Where` filters and before the operators that project the entity away or choose which rows come back: `Select`, `Skip`, `Take`, `First`, `FirstOrDefault`, `Last`, `LastOrDefault`, `ElementAt`, `ElementAtOrDefault`, `ToList`, `ToArray` and `AsEnumerable`. A navigation bound into the result as it is, such as `new { _.Name, _.Employees }`, is ordered too.
+The ordering goes after any `Where` filters and before the operators that project the entity away or choose which rows come back: `Select`, `Skip`, `Take`, `First`, `FirstOrDefault`, `Last`, `LastOrDefault`, `ElementAt`, `ElementAtOrDefault`, `ToList`, `ToArray` and `AsEnumerable`. A navigation bound into the result as it is, such as `new { _.Name, _.Employees }`, is ordered too, as is one that is the whole of the result, `Select(_ => _.Employees)`.
 
 A collection whose order cannot reach the result is left alone: one that is only aggregated, with `Count`, `Any`, `Sum` and the like, or one composed with an operator EF Core drops ordering beneath, such as `Distinct`. Explicit ordering inside the projection is kept, and is checked by [redundant ordering detection](#detect-redundant-ordering) the same way as ordering inside an `Include`.
 
@@ -505,6 +519,20 @@ var departments = await context.Departments
         .ThenByDescending(_ => _.Salary))
     .ToListAsync();
 ```
+
+So is the ordering of a `Skip`, `Take`, `First` and so on, wherever it is in a query, since each is given the default ordering when it has none:
+
+```cs
+// Throws, since it matches the default ordering for Employee
+var departments = await context.Departments
+    .Where(_ => _.Employees
+        .OrderBy(_ => _.HireDate)
+        .ThenByDescending(_ => _.Salary)
+        .First().Name == "Alice")
+    .ToListAsync();
+```
+
+An `OrderBy` replaces any ordering that comes before it, so only it and the `ThenBy` calls after it are compared. `OrderBy(_ => _.Name).OrderBy(_ => _.HireDate).ThenByDescending(_ => _.Salary)` throws.
 
 Detection happens during query compilation, so it applies to every distinct query the application executes, whether or not the query hits the database.
 

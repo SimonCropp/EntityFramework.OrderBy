@@ -25,6 +25,68 @@ sealed class ProjectionOrderingApplicator(IModel model, bool detectRedundantOrde
     // OrderBy lambda of the outer query only filters or sorts it.
     int projectionDepth;
 
+    // The Select that makes the result of the query, where there is one
+    MethodCallExpression? resultSelect;
+
+    /// <summary>
+    /// Orders the collection navigations the projections of a query load.
+    /// </summary>
+    public Expression Apply(Expression query)
+    {
+        resultSelect = FindResultSelect(query);
+        return Visit(query);
+    }
+
+    /// <summary>
+    /// The Select whose projection is the result of a query, which is the outermost one when only
+    /// operators that pass its rows through as they are come after it.
+    /// </summary>
+    /// <remarks>
+    /// Anything else that comes after it composes over the projection rather than returning it.
+    /// </remarks>
+    static MethodCallExpression? FindResultSelect(Expression query)
+    {
+        while (query is MethodCallExpression call)
+        {
+            if (IsQueryableSelect(call))
+            {
+                return call;
+            }
+
+            if (!PassesRowsThrough(call))
+            {
+                return null;
+            }
+
+            query = call.Arguments[0];
+        }
+
+        return null;
+    }
+
+    // One that takes a lambda reads the projection, so does not just pass it through
+    static bool PassesRowsThrough(MethodCallExpression call)
+    {
+        if (RowLimitOrderingApplicator.IsTag(call))
+        {
+            return true;
+        }
+
+        return call.Method.DeclaringType == typeof(Queryable) &&
+               call.Method.Name is
+                   nameof(Queryable.Skip) or
+                   nameof(Queryable.Take) or
+                   nameof(Queryable.First) or
+                   nameof(Queryable.FirstOrDefault) or
+                   nameof(Queryable.Single) or
+                   nameof(Queryable.SingleOrDefault) or
+                   nameof(Queryable.Last) or
+                   nameof(Queryable.LastOrDefault) or
+                   nameof(Queryable.ElementAt) or
+                   nameof(Queryable.ElementAtOrDefault) &&
+               call.Arguments.All(_ => _.NodeType != ExpressionType.Quote);
+    }
+
     protected override Expression VisitMethodCall(MethodCallExpression node)
     {
         if (IsQueryableSelect(node))
@@ -62,7 +124,26 @@ sealed class ProjectionOrderingApplicator(IModel model, bool detectRedundantOrde
             projectionDepth--;
         }
 
+        if (ReferenceEquals(node, resultSelect))
+        {
+            selector = OrderResult((UnaryExpression) selector);
+        }
+
         return node.Update(node.Object, [source, selector]);
+    }
+
+    // A navigation that is the whole of the result, Select(_ => _.Employees), is loaded the same
+    // way as one bound into it, so it is ordered as well
+    Expression OrderResult(UnaryExpression quote)
+    {
+        var lambda = (LambdaExpression) quote.Operand;
+        var ordered = OrderBoundNavigation(lambda.Body);
+        if (ReferenceEquals(ordered, lambda.Body))
+        {
+            return quote;
+        }
+
+        return Expression.Quote(Expression.Lambda(lambda.Type, ordered, lambda.Parameters));
     }
 
     // A navigation bound into the result as it is, for example new { _.Employees }, is loaded the

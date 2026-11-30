@@ -27,6 +27,15 @@ sealed class Interceptor : IQueryExpressionInterceptor
         // Analyze the query for ordering, includes and projections in a single pass
         var (hasOrdering, hasInclude, hasSelect) = QueryAnalyzer.Analyze(query);
 
+        var limits = new RowLimitOrderingApplicator(model);
+
+        // Before anything is added to the query, since the default ordering a limit is then given
+        // would be taken for one that repeats it
+        if (detectRedundantOrdering)
+        {
+            limits.ValidateOrderings(query);
+        }
+
         var queryWithOrderedIncludes = query;
 
         // Ordering nested collections rewrites the whole tree, so only do it when there is an
@@ -41,12 +50,11 @@ sealed class Interceptor : IQueryExpressionInterceptor
         if (hasSelect)
         {
             var visitor = new ProjectionOrderingApplicator(model, detectRedundantOrdering);
-            queryWithOrderedIncludes = visitor.Visit(queryWithOrderedIncludes);
+            queryWithOrderedIncludes = visitor.Apply(queryWithOrderedIncludes);
         }
 
         // After the others, since a limit inside an Include or a Select that they have ordered is
         // then left as it is
-        var limits = new RowLimitOrderingApplicator(model);
         var withOrderedLimits = limits.Visit(queryWithOrderedIncludes);
 
         if (hasOrdering)

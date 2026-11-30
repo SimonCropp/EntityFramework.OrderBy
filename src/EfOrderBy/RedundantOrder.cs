@@ -57,11 +57,19 @@ static class RedundantOrder
 
                 clauses.Add(new(propertyPath, descending, isThenBy));
                 elementType = method.GetGenericArguments()[0];
+
+                // An OrderBy starts the ordering, and replaces any that is beneath it
+                if (!isThenBy)
+                {
+                    break;
+                }
+
                 expression = call.Arguments[0];
                 continue;
             }
 
-            // Order and OrderDescending order by the key, which is not expressed as configuration
+            // Order and OrderDescending order by the key, which is not expressed as configuration.
+            // Only reached where one starts the ordering, since an OrderBy ends the walk.
             if (QueryAnalyzer.IsOrdering(method))
             {
                 return null;

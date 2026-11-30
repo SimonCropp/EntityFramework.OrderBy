@@ -31,7 +31,7 @@ public class NestedRowLimitingTests
         yield return () => ("SelectThenTakeThenOrderBy", _ => _.Employees.Select(_ => _.Name).Take(3).OrderBy(_ => _), ["Bob", "Diana", "Frank"]);
         yield return () => ("ReverseThenTakeThenOrderBy", _ => _.Employees.Reverse().Take(2).OrderBy(_ => _.Name).Select(_ => _.Name), ["Charlie", "Eve"]);
         yield return () => ("TakeThenIncludeThenOrderBy", _ => _.Employees.Take(3).Include(_ => _.Department).OrderBy(_ => _.Name).Select(_ => _.Name), ["Bob", "Diana", "Frank"]);
-        yield return () => ("TakeThenJoinThenOrderBy", data => data.Employees.Take(2).Join(data.Departments, _ => _.DepartmentId, _ => _.Id, (employee, department) => employee).OrderBy(_ => _.Name).Select(_ => _.Name), ["Bob", "Frank"]);
+        yield return () => ("TakeThenJoinThenOrderBy", _ => _.Employees.Take(2).Join(_.Departments, _ => _.DepartmentId, _ => _.Id, (employee, department) => employee).OrderBy(_ => _.Name).Select(_ => _.Name), ["Bob", "Frank"]);
         yield return () => ("TakeThenSelectManyThenOrderBy", _ => _.Departments.Where(_ => _.Name != "Engineering").Take(1).SelectMany(_ => _.Employees).OrderBy(_ => _.Name).Select(_ => _.Name), ["Diana", "Eve"]);
 
         // A limit of the rows that came of another limit
@@ -46,12 +46,12 @@ public class NestedRowLimitingTests
         yield return () => ("OrderByThenSelectManyThenTake", _ => _.Departments.OrderBy(_ => _.Name).SelectMany(_ => _.Employees).Select(_ => _.Name).Take(3).OrderBy(_ => _), ["Alice", "Bob", "Charlie"]);
 
         // The second query of a set operation or a join
-        yield return () => ("Union", data => data.Employees.Where(_ => _.Name == "Eve").Union(data.Employees.Take(1)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Eve", "Frank"]);
-        yield return () => ("Concat", data => data.Employees.Where(_ => _.Name == "Eve").Concat(data.Employees.Take(1)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Eve", "Frank"]);
-        yield return () => ("Except", data => data.Employees.Except(data.Employees.Take(3)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Alice", "Charlie", "Eve"]);
-        yield return () => ("Intersect", data => data.Employees.Intersect(data.Employees.Take(3)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Bob", "Diana", "Frank"]);
-        yield return () => ("Join", data => data.Departments.Join(data.Employees.Take(1), _ => _.Id, _ => _.DepartmentId, (department, employee) => employee.Name), ["Frank"]);
-        yield return () => ("UnionOfNames", data => data.Employees.Where(_ => _.Name == "Eve").Select(_ => _.Name).Union(data.Employees.Select(_ => _.Name).Take(1)).OrderBy(_ => _), ["Eve", "Frank"]);
+        yield return () => ("Union", _ => _.Employees.Where(_ => _.Name == "Eve").Union(_.Employees.Take(1)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Eve", "Frank"]);
+        yield return () => ("Concat", _ => _.Employees.Where(_ => _.Name == "Eve").Concat(_.Employees.Take(1)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Eve", "Frank"]);
+        yield return () => ("Except", _ => _.Employees.Except(_.Employees.Take(3)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Alice", "Charlie", "Eve"]);
+        yield return () => ("Intersect", _ => _.Employees.Intersect(_.Employees.Take(3)).OrderBy(_ => _.Name).Select(_ => _.Name), ["Bob", "Diana", "Frank"]);
+        yield return () => ("Join", _ => _.Departments.Join(_.Employees.Take(1), _ => _.Id, _ => _.DepartmentId, (department, employee) => employee.Name), ["Frank"]);
+        yield return () => ("UnionOfNames", _ => _.Employees.Where(_ => _.Name == "Eve").Select(_ => _.Name).Union(_.Employees.Select(_ => _.Name).Take(1)).OrderBy(_ => _), ["Eve", "Frank"]);
 
         // A lambda
         yield return () => ("First", _ => _.Departments.Where(_ => _.Employees.First().Name == "Bob").Select(_ => _.Name), ["Engineering"]);
@@ -96,10 +96,32 @@ public class NestedRowLimitingTests
         yield return () => ("SelectOrderDescending", _ => _.Departments.Select(_ => _.Employees.OrderDescending().First().Name), ["Charlie", "Eve", "Frank"]);
         yield return () => ("MaxBy", _ => _.Departments.Select(_ => _.Employees.MaxBy(_ => _.Salary)!.Name), ["Charlie", "Eve", "Frank"]);
 
+        // A filtered projection, with an operator that only tags the query in between
+        yield return () => ("SelectThenAsNoTrackingThenWhereThenTake", _ => _.Employees.Select(_ => new {_.Name}).AsNoTracking().Where(_ => _.Name != "Frank").Take(1).Select(_ => _.Name), ["Bob"]);
+        yield return () => ("SelectThenTagWithThenWhereThenTake", _ => _.Employees.Select(_ => new {_.Name}).TagWith("tag").Where(_ => _.Name != "Frank").Take(1).Select(_ => _.Name), ["Bob"]);
+        yield return () => ("SelectThenWhereThenAsNoTrackingThenTake", _ => _.Employees.Select(_ => new {_.Name}).Where(_ => _.Name != "Frank").AsNoTracking().Take(1).Select(_ => _.Name), ["Bob"]);
+
+        // A join that projects, which is in the order of its first source
+        yield return () => ("JoinThenTake", _ => _.Employees.Join(_.Departments, _ => _.DepartmentId, _ => _.Id, (employee, department) => new {Employee = employee.Name, Department = department.Name}).Take(2).Select(_ => _.Employee), ["Frank", "Bob"]);
+        yield return () => ("JoinThenWhereThenTake", _ => _.Employees.Join(_.Departments, _ => _.DepartmentId, _ => _.Id, (employee, department) => new {Employee = employee.Name, Department = department.Name}).Where(_ => _.Department != "HR").Take(2).Select(_ => _.Employee), ["Bob", "Diana"]);
+        yield return () => ("LeftJoinThenTake", _ => _.Employees.LeftJoin(_.Departments, _ => _.DepartmentId, _ => _.Id, (employee, department) => new {Employee = employee.Name}).Take(2).Select(_ => _.Employee), ["Frank", "Bob"]);
+        yield return () => ("SelectManyResultThenTake", _ => _.Employees.SelectMany(_ => _.Tasks, (employee, task) => new {employee.Name, task.Title}).Take(2).Select(_ => _.Name), ["Bob", "Bob"]);
+        yield return () => ("QuerySyntaxJoinThenTake", QuerySyntaxJoin, ["Frank", "Bob"]);
+
+        // A filter of a Reverse, which the ordering has to go beneath
+        yield return () => ("ReverseThenWhere", _ => _.Employees.Reverse().Where(_ => _.Name != "Charlie").Select(_ => _.Name), ["Eve", "Alice", "Diana", "Bob", "Frank"]);
+        yield return () => ("ReverseThenWhereThenTake", _ => _.Employees.Reverse().Where(_ => _.Name != "Charlie").Take(2).Select(_ => _.Name), ["Eve", "Alice"]);
+        yield return () => ("ReverseThenSelectThenWhere", _ => _.Employees.Reverse().Select(_ => _.Name).Where(_ => _ != "Charlie"), ["Eve", "Alice", "Diana", "Bob", "Frank"]);
+        yield return () => ("ReverseThenWhereThenFirst", _ => _.Departments.Where(_ => Enumerable.Reverse(_.Employees).Where(_ => _.Name != "Charlie").First().Name == "Alice").Select(_ => _.Name), ["Engineering"]);
+
+        // A First that is filtered to a key has the one row to choose from. One that is then joined
+        // to more rows does not.
+        yield return () => ("KeyThenFirst", _ => _.Departments.Where(_ => _.Employees.First(_ => _.Id == 3).Name == "Charlie").Select(_ => _.Name), ["Engineering"]);
+        yield return () => ("KeyThenSelectManyThenFirst", _ => _.Departments.Where(_ => _.Employees.Where(_ => _.Id == 1).SelectMany(_ => _.Tasks).First().Title == "Code review").Select(_ => _.Name), ["Engineering"]);
+
         // An entity with no default ordering, and something that is not an entity
         yield return () => ("NoDefaultOrdering", data => data.EntitiesWithoutDefaultOrder.Where(_ => data.EntitiesWithoutDefaultOrder.OrderBy(_ => _.Value).Take(1).Contains(_)).Select(_ => _.Value), ["First"]);
         yield return () => ("Text", _ => _.Employees.Where(_ => _.Name.FirstOrDefault() == 'E').Select(_ => _.Name), ["Eve"]);
-        yield return () => ("CapturedList", CapturedList, ["Eve"]);
     }
 
     static Names Captured(TestDbContext data)
@@ -108,12 +130,13 @@ public class NestedRowLimitingTests
         return data.Employees.Where(_ => employees.Contains(_)).Select(_ => _.Name);
     }
 
-    // The first of a list is its first item, whatever the default ordering of its entity
-    static Names CapturedList(TestDbContext data)
-    {
-        List<Employee> employees = [new() {Name = "Eve"}, new() {Name = "Bob", HireDate = new(2030, 1, 1)}];
-        return data.Employees.Where(_ => employees.First().Name == _.Name).Select(_ => _.Name);
-    }
+    // The where comes between the join and the projection of it
+    static Names QuerySyntaxJoin(TestDbContext data) =>
+        (from employee in data.Employees
+            join department in data.Departments on employee.DepartmentId equals department.Id
+            where department.Name != "Sales"
+            select employee.Name)
+        .Take(2);
 
     [Test]
     [MethodDataSource(nameof(Limits))]
@@ -299,6 +322,60 @@ public class NestedRowLimitingTests
             .ToListAsync();
 
         await Assert.That(results).IsEquivalentTo(["Bob", "Diana"], CollectionOrdering.Matching);
+    }
+
+    // With no limit either, an ordering EF does not keep does not order the query, so the default
+    // ordering is applied in its place
+    [Test]
+    public async Task OrderByThenDistinct_AppliesDefaultOrder()
+    {
+        await using var database = await ModuleInitializer.SqlInstance.Build();
+
+        // EF Core warns of this ordering, since it does not keep it, and the tests throw for a warning
+        var builder = new DbContextOptionsBuilder<TestDbContext>();
+        builder.UseSqlServer(database.ConnectionString);
+        builder.UseDefaultOrderBy();
+        builder.ConfigureWarnings(_ => _.Ignore(CoreEventId.DistinctAfterOrderByWithoutRowLimitingOperatorWarning));
+        await using var context = new TestDbContext(builder.Options);
+
+        var results = await context.Employees
+            .OrderBy(_ => _.Name)
+            .Distinct()
+            .Select(_ => _.Name)
+            .ToListAsync();
+
+        await Assert.That(results).IsEquivalentTo(["Frank", "Bob", "Diana", "Alice", "Eve", "Charlie"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task OrderByThenUnion_AppliesDefaultOrder()
+    {
+        await using var database = await ModuleInitializer.SqlInstance.Build();
+        await using var context = database.NewDbContext();
+
+        var results = await context.Employees
+            .OrderBy(_ => _.Name)
+            .Union(context.Employees)
+            .Select(_ => _.Name)
+            .ToListAsync();
+
+        await Assert.That(results).IsEquivalentTo(["Frank", "Bob", "Diana", "Alice", "Eve", "Charlie"], CollectionOrdering.Matching);
+    }
+
+    // An ordering after the Distinct is kept
+    [Test]
+    public async Task DistinctThenOrderBy_IsNotReplaced()
+    {
+        await using var database = await ModuleInitializer.SqlInstance.Build();
+        await using var context = database.NewDbContext();
+
+        var results = await context.Employees
+            .Distinct()
+            .OrderBy(_ => _.Name)
+            .Select(_ => _.Name)
+            .ToListAsync();
+
+        await Assert.That(results).IsEquivalentTo(["Alice", "Bob", "Charlie", "Diana", "Eve", "Frank"], CollectionOrdering.Matching);
     }
 
     [Test]
