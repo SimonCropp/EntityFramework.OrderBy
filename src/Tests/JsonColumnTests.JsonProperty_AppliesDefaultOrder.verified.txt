@@ -5,7 +5,7 @@
       Name: Gadget,
       Metadata: {
         Rank: 1,
-        Label: 
+        Label:
       }
     },
     {
@@ -13,7 +13,7 @@
       Name: Doohickey,
       Metadata: {
         Rank: 2,
-        Label: 
+        Label:
       }
     },
     {
@@ -21,7 +21,7 @@
       Name: Widget,
       Metadata: {
         Rank: 3,
-        Label: 
+        Label:
       },
       Tags: [
         {
